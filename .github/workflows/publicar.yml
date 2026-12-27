@@ -1,0 +1,29 @@
+# Publicar Pupila en el registro de ComfyUI. Solo a mano (Actions → Publicar → Run workflow); nunca por un push.
+#
+# Pendiente de publicación. Faltan dos cosas:
+#   1. Los dos `uses:` llevan un commit de 40 ceros, de relleno: hay que poner el real de cada acción. Mientras no se ponga,
+#      la comprobación de abajo no deja publicar.
+#   2. El secreto REGISTRY_ACCESS_TOKEN se guarda en los secretos del repositorio, nunca en un fichero.
+# El nombre de la acción de publicación y el de su entrada (`personal_access_token`) no se han comprobado con su documentación.
+name: Publicar
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  publicar:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Traer el repositorio
+        uses: actions/checkout@0000000000000000000000000000000000000000
+
+      - name: Comprobar que está listo para publicar
+        run: python3 tests/exigir_publicable.py
+
+      - name: Publicar en el registro
+        uses: Comfy-Org/publish-node-action@0000000000000000000000000000000000000000
+        with:
+          personal_access_token: ${{ secrets.REGISTRY_ACCESS_TOKEN }}

@@ -1,0 +1,19 @@
+[project]
+name = "pupila"
+version = "0.1.0"
+description = "Nodo de ComfyUI que encuentra todos los ojos de una imagen, haya las caras que haya, y entrega máscaras para cualquier detallador."
+license = { file = "LICENSE" }
+requires-python = ">=3.10"
+dependencies = []
+classifiers = [
+    "Operating System :: OS Independent",
+]
+
+[project.urls]
+# Pendiente de publicación en el registro de ComfyUI: la dirección de este repositorio en GitHub.
+Repository = ""
+
+[tool.comfy]
+# Pendiente de publicación en el registro de ComfyUI: el identificador de quien publica.
+PublisherId = ""
+DisplayName = "Pupila"
