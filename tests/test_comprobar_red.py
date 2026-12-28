@@ -257,6 +257,12 @@ class M3_El_origen_y_las_rutas(UnVigilante):
             with self.subTest(ruta):
                 self.assertEqual(cr.origen_de([(ruta, 3, "f")], ignorar=())["nombre"], nombre)
 
+    def test_la_carpeta_de_este_programa_es_de_pupila_se_llame_como_se_llame(self):
+        """`git clone` la deja como `ComfyUI-JGF-Pupila`: lo que cuelga de ella es de Pupila, salvo lo que esté instalado."""
+        for dentro, nombre in (("__init__.py", "Pupila"), (".venv/lib/site-packages/onnx/algo.py", "onnx")):
+            with self.subTest(dentro):
+                self.assertEqual(cr.origen_de([(str(RAIZ / dentro), 3, "f")], ignorar=())["nombre"], nombre)
+
     def test_un_modulo_suelto_en_site_packages_se_llama_sin_su_extension(self):
         with tempfile.TemporaryDirectory() as t:
             m = _importar(_modulo_en(t, "lib/site-packages/suelto.py", CODIGO_QUE_CONECTA), "falso_suelto")

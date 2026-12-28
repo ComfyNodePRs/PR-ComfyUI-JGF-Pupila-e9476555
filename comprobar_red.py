@@ -63,12 +63,13 @@ def _es_de_la_biblioteca_estandar(ruta, ignorar):
 
 
 def _nombre_del_origen(ruta):
-    """De quién es `ruta`: manda la última carpeta conocida. Un paquete instalado en un entorno que vive dentro de una carpeta
-    llamada «pupila» es de ese paquete, y no de Pupila."""
+    """De quién es `ruta`: manda la última carpeta conocida. La de este programa es de Pupila, se llame como se llame. Un paquete
+    instalado en un entorno que vive dentro de ella es de ese paquete, y no de Pupila."""
+    la_mia = _normal(os.path.dirname(os.path.abspath(__file__)))
     partes = ruta.replace("\\", "/").split("/")
     for i in range(len(partes) - 2, -1, -1):
         carpeta = partes[i].lower()
-        if carpeta == "pupila":
+        if carpeta == "pupila" or _normal("/".join(partes[:i + 1])) == la_mia:
             return "Pupila"
         if carpeta in ("site-packages", "dist-packages", "custom_nodes"):
             return partes[i + 1].removesuffix(".py")
