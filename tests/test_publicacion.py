@@ -2,9 +2,10 @@
 """A3 a A6, A14 a A17 y L1: el `pyproject.toml`, el flujo de publicación, el enlace al modelo y el README.
 
 Cada regla se prueba primero con casos hechos a mano (el bueno pasa, cada malo falla y dice por qué) y luego con el
-repositorio real. La puerta estricta de publicar (`exigir_publicable.py`) es más exigente que A6 y A14: hoy el
-repositorio no la pasa, a propósito.
+repositorio real. La puerta estricta de publicar (`exigir_publicable.py`) es más exigente que A6 y A14, y el repositorio
+la pasa.
 """
+import re
 import tempfile
 import unittest
 from pathlib import Path
@@ -160,14 +161,8 @@ class A6_Repositorio_y_publicador(unittest.TestCase):
                 datos["project"]["urls"]["Repository"] = url
                 self.assertEqual(len(repo.problemas_de_publicacion(datos)), 1)
 
-    def test_el_repositorio_real_o_tiene_los_dos_campos_vacios_o_los_tiene_buenos(self):
-        """La dirección y el identificador se quedan vacíos hasta publicar en el registro; nunca inventados."""
-        datos = repo.leer_toml(PYPROJECT.read_text(encoding="utf-8"))
-        url = datos["project"]["urls"]["Repository"]
-        publicador = datos["tool"]["comfy"]["PublisherId"]
-        if url == "" and publicador == "":
-            return
-        self.assertEqual(repo.problemas_de_publicacion(datos), [])
+    def test_el_repositorio_real_pasa(self):
+        self.assertEqual(repo.problemas_de_publicacion(repo.leer_toml(PYPROJECT.read_text(encoding="utf-8"))), [])
 
 
 class A15_Dependencias(unittest.TestCase):
@@ -260,7 +255,26 @@ class A14_El_flujo(unittest.TestCase):
         self.assertNotIn("push:", texto)
         self.assertNotIn("pull_request", texto)
         self.assertIn("secrets.REGISTRY_ACCESS_TOKEN", texto)
-        self.assertLess(texto.index("exigir_publicable.py"), texto.index("publish-node-action"))
+        self.assertLess(texto.index("exigir_publicable.py"), texto.index("node publish"))
+
+    def test_el_flujo_real_solo_instala_lo_de_la_lista_y_con_sus_huellas(self):
+        texto = "\n".join(f.read_text(encoding="utf-8") for f in sorted(FLUJOS.glob("*.y*ml")))
+        self.assertEqual(re.findall(r"\binstall\s+(.+)", texto),
+                         ["--require-hashes --only-binary :all: -r .github/comfy-cli.txt"])
+
+    def test_la_lista_lleva_la_version_y_la_huella_de_cada_paquete(self):
+        lista = (RAIZ / ".github" / "comfy-cli.txt").read_text(encoding="utf-8")
+        paquetes = re.split(r"\n(?=[^\s#])", lista.strip())
+        self.assertTrue(any(p.startswith("comfy-cli==") for p in paquetes))
+        for paquete in paquetes:
+            with self.subTest(paquete.split("\n")[0]):
+                self.assertRegex(paquete, r"^[a-z0-9.-]+==[0-9][\w.]* \\\n    --hash=sha256:[0-9a-f]{64}\b")
+
+    def test_el_flujo_real_solo_da_la_clave_al_paso_que_publica(self):
+        texto = "\n".join(f.read_text(encoding="utf-8") for f in sorted(FLUJOS.glob("*.y*ml")))
+        con_clave = [paso for paso in texto.split("      - name: ") if "secrets." in paso]
+        self.assertEqual(len(con_clave), 1)
+        self.assertIn("node publish", con_clave[0])
 
 
 class La_puerta_de_publicar(unittest.TestCase):
@@ -386,36 +400,15 @@ class A17_El_README(unittest.TestCase):
             self.assertNotIn(palabra, self.texto.lower())
 
 
-FRASE = "pendiente de publicación"
+class L1_Listo_para_publicar(unittest.TestCase):
+    def test_el_repositorio_real_pasa_la_puerta_de_publicar(self):
+        self.assertEqual(repo.problemas_para_publicar(RAIZ), [])
 
-
-def _comentarios_sobre(texto, clave):
-    """Los comentarios `#` pegados justo encima de la línea que empieza por `clave =`."""
-    lineas = texto.split("\n")
-    i = next(n for n, l in enumerate(lineas) if l.startswith(clave + " ="))
-    arriba = []
-    while i > 0 and lineas[i - 1].lstrip().startswith("#"):
-        i -= 1
-        arriba.append(lineas[i])
-    return " ".join(arriba)
-
-
-class L1_Pendiente_de_publicacion(unittest.TestCase):
-    def test_el_pyproject_lo_dice_sobre_la_url_y_sobre_el_usuario(self):
-        texto = (RAIZ / "pyproject.toml").read_text(encoding="utf-8")
-        for clave in ("Repository", "PublisherId"):
-            with self.subTest(clave):
-                self.assertIn(FRASE, _comentarios_sobre(texto, clave).lower())
-
-    def test_el_pyproject_sigue_leyendose_igual(self):
-        datos = repo.leer_toml((RAIZ / "pyproject.toml").read_text(encoding="utf-8"))
-        self.assertEqual(datos["project"]["urls"]["Repository"], "")
-        self.assertEqual(datos["tool"]["comfy"]["PublisherId"], "")
-
-    def test_el_flujo_lo_dice_en_su_cabecera(self):
-        texto = (RAIZ / ".github" / "workflows" / "publicar.yml").read_text(encoding="utf-8")
-        cabecera = texto.split("\nname:")[0].lower()
-        self.assertIn(FRASE, cabecera)
+    def test_el_nombre_y_el_publicador_no_cambian(self):
+        # El registro no deja cambiarlos después: con otros, sería otro nodo.
+        datos = repo.leer_toml(PYPROJECT.read_text(encoding="utf-8"))
+        self.assertEqual(datos["project"]["name"], "pupila")
+        self.assertEqual(datos["tool"]["comfy"]["PublisherId"], "josegomezfreelance")
 
 
 if __name__ == "__main__":

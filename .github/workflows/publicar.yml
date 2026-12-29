@@ -1,10 +1,9 @@
 # Publicar Pupila en el registro de ComfyUI. Solo a mano (Actions → Publicar → Run workflow); nunca por un push.
 #
-# Pendiente de publicación. Faltan dos cosas:
-#   1. Los dos `uses:` llevan un commit de 40 ceros, de relleno: hay que poner el real de cada acción. Mientras no se ponga,
-#      la comprobación de abajo no deja publicar.
-#   2. El secreto REGISTRY_ACCESS_TOKEN se guarda en los secretos del repositorio, nunca en un fichero.
-# El nombre de la acción de publicación y el de su entrada (`personal_access_token`) no se han comprobado con su documentación.
+# No usa la acción oficial, `Comfy-Org/publish-node-action`: instala `comfy-cli` sin fijar la versión. Aquí van
+# fijados, con su huella, `comfy-cli` y todo lo que arrastra: `.github/comfy-cli.txt`, hecha con `uv pip compile` para
+# Linux y Python 3.12, el de `ubuntu-24.04`.
+# La clave del registro se guarda en los secretos del repositorio, nunca en un fichero, y solo la ve el último paso.
 name: Publicar
 
 on:
@@ -15,15 +14,24 @@ permissions:
 
 jobs:
   publicar:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     steps:
       - name: Traer el repositorio
-        uses: actions/checkout@0000000000000000000000000000000000000000
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
 
       - name: Comprobar que está listo para publicar
         run: python3 tests/exigir_publicable.py
 
+      - name: Instalar comfy-cli, fuera del repositorio
+        run: |
+          python3 -m venv "$RUNNER_TEMP/comfy"
+          "$RUNNER_TEMP/comfy/bin/pip" install --require-hashes --only-binary :all: -r .github/comfy-cli.txt
+
       - name: Publicar en el registro
-        uses: Comfy-Org/publish-node-action@0000000000000000000000000000000000000000
-        with:
-          personal_access_token: ${{ secrets.REGISTRY_ACCESS_TOKEN }}
+        env:
+          DO_NOT_TRACK: "1"
+          REGISTRY_ACCESS_TOKEN: ${{ secrets.REGISTRY_ACCESS_TOKEN }}
+        run: |
+          "$RUNNER_TEMP/comfy/bin/comfy" --skip-prompt node publish --token "$REGISTRY_ACCESS_TOKEN"

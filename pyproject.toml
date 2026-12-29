@@ -10,10 +10,8 @@ classifiers = [
 ]
 
 [project.urls]
-# Pendiente de publicación en el registro de ComfyUI: la dirección de este repositorio en GitHub.
-Repository = ""
+Repository = "https://github.com/JoseGomezFreelance/ComfyUI-JGF-Pupila"
 
 [tool.comfy]
-# Pendiente de publicación en el registro de ComfyUI: el identificador de quien publica.
-PublisherId = ""
+PublisherId = "josegomezfreelance"
 DisplayName = "Pupila"
